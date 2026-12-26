@@ -12,6 +12,32 @@ files, and organization-level GitHub workflow plumbing.
 - [`.github/workflows/`](.github/workflows/) contains reusable workflows called
   by product repositories.
 
+## Lightweight hosted checks
+
+The [docs gate](.github/workflows/docs-gate.yml) and [version drift report](.github/workflows/version-set-drift.yml)
+use `ubuntu-latest` by default. A caller can add `slim: true` under the job's
+`with` to run the same check on `ubuntu-slim`. Pin the reviewed workflow commit.
+
+```yaml
+jobs:
+  gate:
+    uses: kontourai/.github/.github/workflows/docs-gate.yml@<full-commit-sha>
+    with:
+      slim: true
+```
+
+For a quick rollback set the **calling repository's** Actions variable
+`KONTOUR_CI_STANDARD` to `true` and start a fresh run. Delete the variable
+to restore the choices in the workflows. Neither input accepts a runner label.
+Check the job setup log for the selected image. Queued work keeps its original
+selection. Test both images when a dependency changes.
+
+Use this option for short checks that fit [GitHub's slim image](https://github.com/actions/runner-images/blob/main/images/ubuntu-slim/ubuntu-slim-Readme.md)
+and its 15-minute limit. The two checks retain their ten-minute timeout.
+Keep service containers, privileged operations and browser builds on suitable
+runners. Public repositories already get standard GitHub-hosted runners
+[without compute charges](https://docs.github.com/en/billing/concepts/product-billing/github-actions).
+
 ## Self-hosted build fleet
 
 Kontour CI jobs select capabilities, not a physical host. Use the smallest label

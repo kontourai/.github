@@ -9,6 +9,10 @@ name: Version-set drift
 on:
   workflow_call:
     inputs:
+      slim:
+        description: Use the single-CPU GitHub runner unless the caller forces standard capacity.
+        type: boolean
+        default: false
       repository:
         description: >-
           Repository to check out. Empty means the triggering repository. A
@@ -39,7 +43,7 @@ permissions:
 jobs:
   drift:
     name: Version-set drift
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.slim && vars.KONTOUR_CI_STANDARD != 'true' && 'ubuntu-slim' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - name: Check out the consumer

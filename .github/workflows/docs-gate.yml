@@ -8,6 +8,10 @@ name: Docs gate
 on:
   workflow_call:
     inputs:
+      slim:
+        description: Use the single-CPU GitHub runner unless the caller forces standard capacity.
+        type: boolean
+        default: false
       corpus-ref:
         description: >-
           Commit of kontourai/corpus to run. Empty means the org-wide pin in the
@@ -51,7 +55,7 @@ permissions:
 jobs:
   docs-gate:
     name: Docs gate
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.slim && vars.KONTOUR_CI_STANDARD != 'true' && 'ubuntu-slim' || 'ubuntu-latest' }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
