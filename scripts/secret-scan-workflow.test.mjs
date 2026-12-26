@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { parse } from 'yaml';
 
 const workflowPath = fileURLToPath(
   new URL('../.github/workflows/secret-scan.yml', import.meta.url),
@@ -77,6 +78,26 @@ test('checkout fetch-depth is hardcoded to full history and not caller-configura
   assert.doesNotMatch(workflow, /inputs\.fetch-depth/);
   assert.match(workflow, /fetch-depth:\s*0\s*$/m);
   assert.match(workflow, /persist-credentials:\s*false\s*$/m);
+});
+
+test('only checkout aborts stalled Git transfers so the action can retry', async () => {
+  const workflow = parse(await readFile(workflowPath, 'utf8'));
+  const job = workflow.jobs.gitleaks;
+  const checkouts = job.steps.filter((step) => step.uses?.startsWith('actions/checkout@'));
+  assert.equal(checkouts.length, 1);
+  const [checkout] = checkouts;
+  assert.equal(checkout.with['fetch-depth'], 0);
+  assert.equal(checkout.with['persist-credentials'], false);
+  assert.equal(checkout['continue-on-error'], undefined);
+  for (const [name, value] of Object.entries({
+    GIT_HTTP_LOW_SPEED_LIMIT: '1',
+    GIT_HTTP_LOW_SPEED_TIME: '60',
+  })) {
+    assert.equal(checkout.env?.[name], value, name);
+    for (const scope of [workflow, job, ...job.steps]) {
+      if (scope !== checkout) assert.equal(scope.env?.[name], undefined, name);
+    }
+  }
 });
 
 test('runner routing defaults to hosted and accepts an explicit JSON target', async () => {
