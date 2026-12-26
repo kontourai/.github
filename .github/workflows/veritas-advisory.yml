@@ -82,7 +82,7 @@ jobs:
           echo "base=$BASE_SHA" >> "$GITHUB_OUTPUT"
           echo "head=$HEAD_SHA" >> "$GITHUB_OUTPUT"
       - name: Capture actual Veritas readiness
-        uses: kontourai/.github/actions/veritas-readiness@46ca131e9de47c015fbb5903a928714e75db5fee # Veritas 1.12.4
+        uses: kontourai/.github/actions/veritas-readiness@a6d600e02f1f6ce8d3a6967ee6d8b9e4e3801d9f # Veritas 1.12.5
         with:
           base-sha: ${{ steps.scope.outputs.base }}
           head-sha: ${{ steps.scope.outputs.head }}
