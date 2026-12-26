@@ -87,6 +87,9 @@ test('the version installed by the action is the version run.mjs verifies and th
   const action = await readFile(new URL('../actions/veritas-readiness/action.yml', import.meta.url), 'utf8');
   const installs = [...action.matchAll(/npm install [^\n]*?@kontourai\/veritas@(\S+)/g)].map(match => match[1]);
   assert.deepEqual(installs, [VERITAS_VERSION]);
+  const workflow = await readFile(new URL('../.github/workflows/veritas-advisory.yml', import.meta.url), 'utf8');
+  const pin = workflow.match(/uses: kontourai\/\.github\/actions\/veritas-readiness@[a-f0-9]{40} # Veritas (\S+)/);
+  assert.equal(pin?.[1], VERITAS_VERSION);
   assert.match(VERITAS_VERSION, /^\d+\.\d+\.\d+$/);
   const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
   assert.match(readme, new RegExp(`pins published Veritas ${VERITAS_VERSION.replaceAll('.', '\\.')}`));
