@@ -11,6 +11,7 @@
     "yaml": "2.9.0"
   },
   "devDependencies": {
+    "@actions/expressions": "0.3.62",
     "release-please": "17.10.3"
   }
 }

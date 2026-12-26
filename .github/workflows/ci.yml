@@ -16,6 +16,13 @@ permissions:
   contents: read
 
 jobs:
+  # Exercise the candidate workflow on a real slim runner using this public checkout.
+  drift:
+    uses: ./.github/workflows/version-set-drift.yml
+    with:
+      slim: true
+      ref: ${{ github.sha }}
+
   test:
     name: Test and validate
     runs-on: ubuntu-latest
