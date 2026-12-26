@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile, stat, rm, mkdir, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { captureReadiness, VERITAS_VERSION, loadPublishedApi } from '../actions/veritas-readiness/run.mjs';
+import { readinessSummary, captureReadiness, VERITAS_VERSION, loadPublishedApi } from '../actions/veritas-readiness/run.mjs';
 
 const base = 'a'.repeat(40), head = 'b'.repeat(40);
 async function fixture(t, extra = {}) {
@@ -90,4 +90,17 @@ test('the version installed by the action is the version run.mjs verifies and th
   assert.match(VERITAS_VERSION, /^\d+\.\d+\.\d+$/);
   const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
   assert.match(readme, new RegExp(`pins published Veritas ${VERITAS_VERSION.replaceAll('.', '\\.')}`));
+});
+
+test('summary distinguishes expired authority and unobserved checks without echoing caller text', async t => {
+  const { envelope } = await captureReadiness(await fixture(t), api(true));
+  envelope.report.governance_state = { state: 'current', expired: true };
+  envelope.report.repo_map = { required_evidence_check_ids: ['a', 'missing'] };
+  envelope.report.selected_evidence_checks = [{ id: 'a', evidence_check_result: { passed: true } }];
+  assert.match(readinessSummary(envelope), /FAIL · advisory[\s\S]*current \(expired\)[\s\S]*1\/2 required checks verified/);
+  envelope.report.governance_state = { state: 'injected text' };
+  envelope.head = 'injected text';
+  assert.doesNotMatch(readinessSummary(envelope), /injected text|returned stdout/);
+  delete envelope.report;
+  assert.match(readinessSummary(envelope), /no required checks reported/);
 });
