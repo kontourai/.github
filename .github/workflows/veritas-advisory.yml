@@ -33,6 +33,7 @@ jobs:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
           fetch-depth: 0
+          persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       # Callers are a mix of pnpm and npm repositories, so the installer is
       # chosen from whichever lockfile the caller actually has. pnpm is set up
@@ -81,7 +82,7 @@ jobs:
           echo "base=$BASE_SHA" >> "$GITHUB_OUTPUT"
           echo "head=$HEAD_SHA" >> "$GITHUB_OUTPUT"
       - name: Capture actual Veritas readiness
-        uses: kontourai/.github/actions/veritas-readiness@b7de17315e8eb3cffd0695f0b17f3e220ba2c288 # Veritas 1.11.2
+        uses: kontourai/.github/actions/veritas-readiness@46ca131e9de47c015fbb5903a928714e75db5fee # Veritas 1.12.4
         with:
           base-sha: ${{ steps.scope.outputs.base }}
           head-sha: ${{ steps.scope.outputs.head }}

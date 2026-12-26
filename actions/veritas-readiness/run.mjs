@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
-export const VERITAS_VERSION = '1.11.2';
+export const VERITAS_VERSION = '1.12.4';
 const gitStatus = root => execFileSync('git', ['status', '--porcelain', '--untracked-files=no'], { cwd: root, encoding: 'utf8' }).trim();
 const gitHead = root => execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
 
@@ -46,6 +46,27 @@ export async function loadPublishedApi(environment) {
   return import(pathToFileURL(require.resolve('@kontourai/veritas')).href);
 }
 
+// Keep all caller-controlled free text in the private evidence artifact.
+export function readinessSummary(envelope) {
+  const state = envelope.report?.governance_state;
+  const known = ['current', 'pending', 'missing', 'drifted', 'tampered', 'broken-head', 'unverifiable'];
+  const authority = known.includes(state?.state) ? state.state : 'unknown';
+  const checks = envelope.evidence_check_results;
+  const passed = checks.filter(check => check.passed === true).length;
+  const required = envelope.report?.repo_map?.required_evidence_check_ids ?? [];
+  const observed = new Set((envelope.report?.selected_evidence_checks ?? [])
+    .filter(check => check.evidence_check_result?.passed === true).map(check => check.id));
+  const verified = required.filter(id => observed.has(id)).length;
+  const exact = value => /^[a-f0-9]{40}$/.test(value) ? value : 'unknown';
+  return [
+    `### Veritas ${VERITAS_VERSION} · ${envelope.verdict} · ${envelope.require_ready ? 'required' : 'advisory'}`,
+    `Attestation **${authority}${state?.expired ? ' (expired)' : ''}** · ${passed}/${checks.length} checks passed · ${required.length ? verified + '/' + required.length + ' required checks verified' : 'no required checks reported'}`,
+    `Source ${exact(envelope.base)} → ${exact(envelope.head)}`,
+    envelope.require_ready ? 'Readiness determines this job result.' : 'Reporting can succeed with an adverse verdict. Inspect execution.json and checks.log in the readiness artifact.',
+    '',
+  ].join('\n\n');
+}
+
 export async function main(environment = process.env) {
   let api;
   try {
@@ -56,7 +77,10 @@ export async function main(environment = process.env) {
   }
   const result = await captureReadiness({ root: process.cwd(), base: environment.BASE_SHA, head: environment.HEAD_SHA, runId: `github-${environment.GITHUB_RUN_ID}-${environment.GITHUB_RUN_ATTEMPT}`, output: environment.VERITAS_OUTPUT_DIR, requireReady: environment.REQUIRE_READY === 'true', installExitCode: environment.VERITAS_INSTALL_EXIT_CODE ?? null }, api);
   console.log(`Actual Veritas readiness: ${result.envelope.verdict}; source ${result.envelope.head}; exit ${result.envelope.exit_code}`);
-  if (environment.GITHUB_STEP_SUMMARY) await writeFile(environment.GITHUB_STEP_SUMMARY, `Actual Veritas readiness: **${result.envelope.verdict}** (exit ${result.envelope.exit_code}).\n\nExact source: ${result.envelope.base} → ${result.envelope.head}.\n\n${result.envelope.require_ready ? 'This caller requires a ready verdict.' : 'Observe-only: this verdict does not change the caller enforcement policy.'}\n`, { flag: 'a' });
+  if (environment.GITHUB_STEP_SUMMARY) await writeFile(environment.GITHUB_STEP_SUMMARY, readinessSummary(result.envelope), { flag: 'a' });
+  if (result.envelope.verdict === 'FAIL' && !result.envelope.require_ready) {
+    console.log('::warning::Veritas readiness failed. Review the advisory summary and evidence before merging.');
+  }
   process.exitCode = result.jobExitCode;
 }
 if (process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url) main().catch(error => { console.error(error); process.exitCode = 2; });
