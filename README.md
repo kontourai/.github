@@ -563,8 +563,9 @@ erroring all fail the run rather than silently scanning a partial history.
 
 During checkout, Git aborts an HTTP transfer that averages less than one
 byte per second for 60 seconds. The pinned checkout action can then retry
-the fetch up to twice within the existing 20-minute job limit. If all
-attempts fail, the job fails before scanning.
+the fetch up to twice. The checkout step has five minutes within the
+20-minute job limit. If retries run out or checkout times out, the job
+fails before scanning.
 
 Self-hosted secret scans must provide capacity root and host identity. The
 reusable workflow fixes `capacity-owner-lifetime-seconds` at 7800 seconds and
