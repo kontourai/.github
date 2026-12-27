@@ -86,6 +86,8 @@ test('only checkout aborts stalled Git transfers so the action can retry', async
   const checkouts = job.steps.filter((step) => step.uses?.startsWith('actions/checkout@'));
   assert.equal(checkouts.length, 1);
   const [checkout] = checkouts;
+  assert.equal(checkout['timeout-minutes'], 5);
+  assert.equal(job['timeout-minutes'], 20);
   assert.equal(checkout.with['fetch-depth'], 0);
   assert.equal(checkout.with['persist-credentials'], false);
   assert.equal(checkout['continue-on-error'], undefined);
